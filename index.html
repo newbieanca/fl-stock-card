@@ -49,8 +49,10 @@ header{display:block;padding:0;border:0;background:none;text-align:right;font-st
 nav{grid-template-columns:repeat(5,1fr)}nav button,nav button.red{font-size:10px;padding-left:2px;padding-right:2px}
 .per{display:flex;gap:6px;padding-bottom:0}.per input{min-width:0}.per button{margin-bottom:10px}
 .line small{display:block}.ng{border-left:5px solid var(--r)}.ng.done{border-left-color:#188038}
+#judul{max-width:480px;margin:6px auto 0;padding:0 12px}#judul div{border-left:5px solid var(--r);background:#fff;border-radius:10px;padding:10px 12px}
+#judul h1{margin:0;font-size:17px}#judul p{margin:2px 0 0;font-size:12px;color:var(--mut)}
 </style></head><body>
-<header><img src="logo.webp" alt="Front Loading Stock Card"><small id="upd"></small></header><main></main><footer>Powered by NWBC</footer><dialog></dialog><nav></nav><div id="msg"></div>
+<header><img src="logo.webp" alt="Front Loading Stock Card"><small id="upd"></small></header><div id="judul"></div><main></main><footer>Powered by NWBC</footer><dialog></dialog><nav></nav><div id="msg"></div>
 <script>
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
@@ -162,7 +164,13 @@ function formRecovery(t){open=null;openModel='';const dlg=popup(),rid=Date.now()
 function redraw(){drawStok();drawIn();drawNG()}
 
 const PAGE={Stok:stok,'Barang Masuk':()=>input(false),'Barang Keluar':()=>input(true),Kedatangan:kedatangan,NG:halNG};
-function go(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.p===t?'red':'');PAGE[t]();scrollTo(0,0)}
+const JUDUL={
+  Stok:['Stok Part','Melihat sisa stok setiap part dan riwayat keluar-masuknya (stock card).'],
+  'Barang Masuk':['Input Barang Masuk','Mencatat part yang baru datang. Stok akan bertambah.'],
+  'Barang Keluar':['Input Barang Keluar','Mencatat part yang sudah di-assy (Output) dan part NG. Stok akan berkurang.'],
+  Kedatangan:['Riwayat Kedatangan','Melihat daftar part yang sudah datang per bulan.'],
+  NG:['Part NG & Recovery','Memantau part NG, tanggal judgement, dan mencatat recovery sampai sisa NG menjadi 0.']};
+function go(t){tab=t;$('#judul').innerHTML=`<div><h1>${JUDUL[t][0]}</h1><p>${JUDUL[t][1]}</p></div>`;document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.p===t?'red':'');PAGE[t]();scrollTo(0,0)}
 Object.keys(PAGE).forEach(n=>{const b=document.createElement('button');b.dataset.p=n;b.innerHTML=`<span>${{Stok:'📊','Barang Masuk':'📥','Barang Keluar':'📤',Kedatangan:'🚚',NG:'🛠️'}[n]}</span>${n}`;b.onclick=()=>go(n);$('nav').append(b)});
 if(API)call('get').then(()=>go(tab)).catch(()=>{});
 else{$('main').innerHTML='<div class="card"><b>Hubungkan ke database</b><input id="u" placeholder="Paste Web app URL (/exec)"><button class="red" id="hub">Hubungkan</button></div>';
