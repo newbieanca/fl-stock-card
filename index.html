@@ -26,8 +26,22 @@ h4{margin:16px 0 8px;border-left:4px solid var(--r);padding-left:8px}
 .tile strong{font-size:30px}.tile small{font-size:11px}
 dialog{border:0;border-radius:16px;width:min(600px,94vw);max-height:86vh;margin:5vh auto auto;padding:14px}dialog::backdrop{background:#0007}
 footer{text-align:center;color:#a5a9ae;font-size:11px;padding:16px}
+body{padding-bottom:88px;font-size:14px}main,header{max-width:480px;margin:0 auto}
+header{background:#fff;color:#202124;border:1px solid var(--line);border-bottom:3px solid var(--r);border-radius:0 0 12px 12px;padding:10px 14px;font-weight:800;font-style:italic;font-size:21px}
+header em{color:var(--r)}header small{font-style:normal;color:#188038}
+.bar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 10px 0;margin-bottom:10px}
+.tiles button{border:0;color:#fff;font-weight:700;font-size:11px;padding:7px}.tiles b{color:#fff;font-size:19px}
+.tiles button:nth-child(1){background:#202124}.tiles button:nth-child(2){background:var(--r)}.tiles button:nth-child(3){background:#188038}
+.tiles .on{border:0;outline:2px solid #202124;outline-offset:2px}
+.grid{grid-template-columns:1fr 1fr!important}.model{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:146px;text-align:left;margin:0;padding:8px;border-top:3px solid var(--r);border-radius:10px}
+.line{display:flex;justify-content:space-between;gap:6px;font-size:12px;border-bottom:1px dashed var(--line);padding:3px 0}.line span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pill{display:inline-block;background:#188038;color:#fff;border-radius:99px;padding:0 7px;font-size:11px;margin-right:4px}.pill.no{background:var(--r)}
+.hint{margin-top:auto;padding-top:8px;text-align:right;font-size:10px;color:var(--mut)}
+.row{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;margin-top:8px}
+nav{gap:0;padding:0 0 env(safe-area-inset-bottom)}nav button,nav button.red{border:0;border-top:3px solid transparent;border-radius:0;background:#fff;color:var(--mut);font-size:11px;font-weight:600;padding:6px 0 8px}
+nav button.red{border-top-color:var(--r);color:var(--r)}nav span{display:block;font-size:18px}
 </style></head><body>
-<header>Stock Card Front Loading<small id="upd"></small></header><main></main><footer>Powered by NWBC</footer><dialog></dialog><nav></nav><div id="msg"></div>
+<header><span>📦 STOCK<em>CARD</em></span><small id="upd"></small></header><main></main><footer>Powered by NWBC</footer><dialog></dialog><nav></nav><div id="msg"></div>
 <script>
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
@@ -46,7 +60,7 @@ async function call(action,data,diam){if(!diam)toast('Memproses...');if(action!=
 let sibuk=false;
 async function segarkan(){if(!API||document.hidden||sibuk)return;sibuk=true;
   try{const lama=JSON.stringify(D);await call('get',null,true);if(JSON.stringify(D)!==lama){drawStok();
-    if(open){const p=D.parts.find(x=>x.model===open.model&&x.part_code===open.part_code);if(p)detail(p);else $('dialog').close()}
+    if(open){const p=D.parts.find(x=>x.model===open.model&&x.part_code===open.part_code);if(p)detail(p);else $('dialog').close()}else if(openModel)modelDetail(openModel)
     document.querySelectorAll('.part').forEach(c=>{const p=D.parts.find(x=>x.model===model&&x.part_code===c.dataset.c);if(p)c.querySelector('small').textContent=p.part_code+' · sisa '+sum(p).sisa})}}
   catch(e){$('#upd').textContent='Offline, mencoba lagi'}sibuk=false}
 setInterval(segarkan,10000);document.addEventListener('visibilitychange',segarkan);
@@ -57,17 +71,23 @@ const models=()=>[...new Set(D.parts.map(p=>p.model))];
 const pilihModel=all=>`<select id="model">${all?'<option value="">Semua model</option>':''}${models().map(m=>`<option ${m===model?'selected':''}>${esc(m)}</option>`).join('')}</select>`;
 const angka=(l,v,c='')=>`<div><span>${l}</span><b class="${c}">${v}</b></div>`;
 
-let filter='Semua',open=null;
+let filter='Total',open=null;
+let openModel='';
+function popup(){const dlg=$('dialog');dlg.onclose=()=>{open=null;openModel=''};if(!dlg.open)dlg.showModal();return dlg}
+function modelDetail(m){openModel=m;open=null;const dlg=popup();
+  dlg.innerHTML=`<button id="back">✕ Tutup</button><h4>${esc(m)}</h4>${D.parts.filter(p=>p.model===m).map(p=>{const x=sum(p);return `<button class="row" data-p="${D.parts.indexOf(p)}"><span><b>${esc(p.part_name)}</b><br><small>${esc(p.part_code)} · Masuk ${x.masuk} · Keluar ${x.output} · NG ${x.ng}</small></span><b class="${x.sisa<=0?'minus':''}">${x.sisa}</b></button>`}).join('')}`;
+  $('#back').onclick=()=>dlg.close();dlg.querySelectorAll('[data-p]').forEach(c=>c.onclick=()=>detail(D.parts[c.dataset.p]))}
 function drawStok(){if(!$('#list'))return;
-  const all=D.parts.filter(p=>(!model||p.model===model)&&(p.part_name+' '+p.part_code).toLowerCase().includes(cari.toLowerCase())).map(p=>[p,sum(p)]);
-  const F={Semua:()=>true,Aman:s=>s.sisa>0,'Habis / Minus':s=>s.sisa<=0};
-  $('#tiles').innerHTML=Object.keys(F).map(k=>`<button class="${k===filter?'on':''}" data-f="${k}">${k}<b>${all.filter(x=>F[k](x[1])).length}</b></button>`).join('');
+  const all=D.parts.filter(p=>(!model||p.model===model)&&(p.model+' '+p.part_name+' '+p.part_code).toLowerCase().includes(cari.toLowerCase())).map(p=>[p,sum(p)]);
+  const F={Total:()=>true,'Habis / Minus':s=>s.sisa<=0,Aman:s=>s.sisa>0};if(!F[filter])filter='Total';
+  $('#tiles').innerHTML=Object.keys(F).map(k=>`<button class="${k===filter?'on':''}" data-f="${k}"><b>${all.filter(x=>F[k](x[1])).length}</b>${k}</button>`).join('');
   const list=all.filter(x=>F[filter](x[1]));
-  $('#list').innerHTML=[...new Set(list.map(x=>x[0].model))].map(m=>`<h4>${esc(m)}</h4><div class="grid">${list.filter(x=>x[0].model===m).map(([p,s])=>`<button class="card tile" data-i="${D.parts.indexOf(p)}"><span><b>${esc(p.part_name)}</b><small>${esc(p.part_code)}</small></span><span><small>Sisa</small><br><strong class="${s.sisa<=0?'minus':''}">${s.sisa}</strong></span><small>Masuk ${s.masuk} · Keluar ${s.output} · NG ${s.ng}</small></button>`).join('')}</div>`).join('')||'<div class="card">Tidak ada part.</div>';
-  document.querySelectorAll('[data-i]').forEach(c=>c.onclick=()=>detail(D.parts[c.dataset.i]));
+  $('#list').innerHTML=`<div class="grid">${[...new Set(list.map(x=>x[0].model))].map(m=>{const ps=list.filter(x=>x[0].model===m).sort((a,b)=>a[1].sisa-b[1].sisa),no=ps.filter(x=>x[1].sisa<=0).length;
+    return `<button class="card model" data-m="${esc(m)}"><b>${esc(m)}</b><small>${no?`<span class="pill no">${no}</span>`:''}${ps.length-no?`<span class="pill">${ps.length-no}</span>`:''}${ps.length} part</small>${ps.slice(0,4).map(([p,x])=>`<span class="line"><span>${esc(p.part_name)}</span><b class="${x.sisa<=0?'minus':''}">${x.sisa}</b></span>`).join('')}<span class="hint">Ketuk untuk detail ›</span></button>`}).join('')}</div>`+(list.length?'':'<div class="card">Tidak ada part.</div>');
+  document.querySelectorAll('[data-m]').forEach(c=>c.onclick=()=>modelDetail(c.dataset.m));
   document.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{filter=c.dataset.f;drawStok()})}
-function stok(){$('main').innerHTML=`<div class="tiles" id="tiles"></div><input id="cari" placeholder="Cari nama atau kode part" value="${esc(cari)}">${pilihModel(true)}<div id="list"></div><button id="xls" style="margin-top:12px">Export Excel</button>`;
-  const draw=drawStok;
+function stok(){$('main').innerHTML=`<div class="bar">${pilihModel(true)}<div style="display:flex;gap:8px"><input id="cari" placeholder="Cari model / part / kode" value="${esc(cari)}"><button id="ref" style="margin-bottom:10px">↻</button></div></div><div class="tiles" id="tiles"></div><div id="list"></div><button id="xls" style="margin-top:12px;width:100%">📊 Export Excel</button>`;
+  const draw=drawStok;$('#ref').onclick=()=>segarkan();
   $('#cari').oninput=e=>{cari=e.target.value;draw()};$('#model').onchange=e=>{model=e.target.value;draw()};
   $('#xls').onclick=()=>{const wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n);
     add('Stok',D.parts.map(p=>({...p,...sum(p)})));add('Transaksi',D.trx.map(({request_id,waktu,...t})=>t));XLSX.writeFile(wb,`stock-card-${today()}.xlsx`)};draw()}
@@ -75,7 +95,7 @@ function stok(){$('main').innerHTML=`<div class="tiles" id="tiles"></div><input 
 function detail(p){let saldo=p.stok_awal;const rows=of(p).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).map(t=>{saldo+=t.masuk-t.output-t.ng;return {...t,saldo}});
   open=p;const dlg=$('dialog');dlg.innerHTML=`<button id="back">✕ Tutup</button><div style="margin-top:10px"><b>${esc(p.part_name)}</b><small>${esc(p.part_code)} · ${esc(p.model)} · Stok awal ${p.stok_awal}</small>
     <table><tr><th>Tanggal</th><th>Masuk</th><th>Output</th><th>NG</th><th>Saldo</th><th></th></tr>${rows.reverse().map(t=>`<tr><td>${esc(t.tanggal.slice(8))}/${esc(t.tanggal.slice(5,7))}<br><small>${esc(t.pic)}</small></td><td>${t.masuk||''}</td><td>${t.output||''}</td><td class="minus">${t.ng||''}</td><td class="${t.saldo<0?'minus':''}">${t.saldo}</td><td><button data-id="${esc(t.id)}">✕</button></td></tr>`).join('')}</table></div>`;
-  $('#back').onclick=()=>dlg.close();dlg.onclose=()=>open=null;if(!dlg.open)dlg.showModal();
+  $('#back').onclick=()=>dlg.close();popup();
   document.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus transaksi ini?'))return;b.disabled=true;
     try{await call('hapus',{id:b.dataset.id});detail(p);drawStok()}catch(e){b.disabled=false}})}
 
@@ -97,8 +117,8 @@ function input(keluar){if(!models().includes(model))model=models()[0]||'';let ri
     try{await call('simpan',{rid,tanggal:$('#tgl').value,pic,rows});input(keluar);toast(rows.length+' part tersimpan')}catch(x){e.target.disabled=false}}}
 
 const PAGE={Stok:stok,'Barang Masuk':()=>input(false),'Barang Keluar':()=>input(true)};
-function go(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.className=b.textContent===t?'red':'');PAGE[t]();scrollTo(0,0)}
-Object.keys(PAGE).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(n);$('nav').append(b)});
+function go(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.p===t?'red':'');PAGE[t]();scrollTo(0,0)}
+Object.keys(PAGE).forEach(n=>{const b=document.createElement('button');b.dataset.p=n;b.innerHTML=`<span>${{Stok:'📊','Barang Masuk':'📥','Barang Keluar':'📤'}[n]}</span>${n}`;b.onclick=()=>go(n);$('nav').append(b)});
 if(API)call('get').then(()=>go(tab)).catch(()=>{});
 else{$('main').innerHTML='<div class="card"><b>Hubungkan ke database</b><input id="u" placeholder="Paste Web app URL (/exec)"><button class="red" id="hub">Hubungkan</button></div>';
   $('#hub').onclick=()=>{const id=getId($('#u').value);if(!id)return toast('URL tidak valid',true);location.hash='api='+id;location.reload()}}
