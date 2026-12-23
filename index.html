@@ -53,7 +53,7 @@ const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=
 const today=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
 const store=(k,v)=>{try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)||''}catch(e){return ''}};
 const getId=t=>(String(t).match(/AKfyc[\w-]+/)||[])[0];
-const API=getId(location.hash)||getId(store('flsc'));if(API)store('flsc',API);
+const API='AKfycbxp4akkdKeDUvmy534w141Y5-GlGa456AHx2XaPAbESjMle47wDLtaEUUrfdnJkGnzV7w'; // ID Web App Apps Script
 let D={parts:[],trx:[]},tab='Stok',model='',cari='';
 
 function toast(t,bad){const m=$('#msg');m.textContent=t;m.style.background=bad?'#E60012':'#202124';m.style.display='block';clearTimeout(m.t);if(t!=='Memproses...')m.t=setTimeout(()=>m.style.display='none',4000)}
