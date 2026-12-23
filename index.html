@@ -46,6 +46,9 @@ header{display:block;padding:0;border:0;background:none;text-align:right;font-st
 .part.keluar{--a:var(--r);--t:#fdeef0}.part b{font-size:12px;line-height:1.3}.part small{font-size:10.5px;margin-bottom:8px}
 .part .io{margin-top:auto;display:flex;gap:6px}.part input{margin:0;padding:8px 6px;min-width:0;text-align:center;border-color:var(--a)}.part input[data-k=ng]{background:#fff6dc;border-color:#d99a00}
 #semua{border:2px dashed var(--r);background:#fffafa}
+nav{grid-template-columns:repeat(5,1fr)}nav button,nav button.red{font-size:10px;padding-left:2px;padding-right:2px}
+.per{display:flex;gap:6px;padding-bottom:0}.per input{min-width:0}.per button{margin-bottom:10px}
+.line small{display:block}.ng{border-left:5px solid var(--r)}.ng.done{border-left-color:#188038}
 </style></head><body>
 <header><img src="logo.webp" alt="Front Loading Stock Card"><small id="upd"></small></header><main></main><footer>Powered by NWBC</footer><dialog></dialog><nav></nav><div id="msg"></div>
 <script>
@@ -65,14 +68,14 @@ async function call(action,data,diam){if(!diam)toast('Memproses...');if(action!=
   if(v!==ver&&action==='get')return;D=r.data;$('#upd').textContent='Update '+new Date().toLocaleTimeString('id-ID')}
 let sibuk=false;
 async function segarkan(){if(!API||document.hidden||sibuk)return;sibuk=true;
-  try{const lama=JSON.stringify(D);await call('get',null,true);if(JSON.stringify(D)!==lama){drawStok();
+  try{const lama=JSON.stringify(D);await call('get',null,true);if(JSON.stringify(D)!==lama){redraw();
     if(open){const p=D.parts.find(x=>x.model===open.model&&x.part_code===open.part_code);if(p)detail(p);else $('dialog').close()}else if(openModel)modelDetail(openModel)
     document.querySelectorAll('.part').forEach(c=>{const p=D.parts.find(x=>x.model===model&&x.part_code===c.dataset.c);if(p)c.querySelector('small').textContent=p.part_code+' · sisa '+sum(p).sisa})}}
   catch(e){$('#upd').textContent='Offline, mencoba lagi'}sibuk=false}
 setInterval(segarkan,10000);document.addEventListener('visibilitychange',segarkan);
 
 const of=p=>D.trx.filter(t=>t.model===p.model&&t.part_code===p.part_code);
-function sum(p){const s={masuk:0,output:0,ng:0};of(p).forEach(t=>{s.masuk+=t.masuk;s.output+=t.output;s.ng+=t.ng});s.sisa=p.stok_awal+s.masuk-s.output-s.ng;return s}
+function sum(p){const s={masuk:0,output:0,ng:0,recovery:0};of(p).forEach(t=>{s.masuk+=t.masuk;s.output+=t.output;s.ng+=t.ng;s.recovery+=t.recovery||0});s.sisa=p.stok_awal+s.masuk-s.output-s.ng+s.recovery;return s}
 const models=()=>[...new Set(D.parts.map(p=>p.model))];
 const pilihModel=all=>`<select id="model">${all?'<option value="">Semua model</option>':''}${models().map(m=>`<option ${m===model?'selected':''}>${esc(m)}</option>`).join('')}</select>`;
 const angka=(l,v,c='')=>`<div><span>${l}</span><b class="${c}">${v}</b></div>`;
@@ -98,12 +101,12 @@ function stok(){$('main').innerHTML=`<div class="bar">${pilihModel(true)}<div st
   $('#xls').onclick=()=>{const wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n);
     add('Stok',D.parts.map(p=>({...p,...sum(p)})));add('Transaksi',D.trx.map(({request_id,waktu,...t})=>t));XLSX.writeFile(wb,`stock-card-${today()}.xlsx`)};draw()}
 
-function detail(p){let saldo=p.stok_awal;const rows=of(p).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).map(t=>{saldo+=t.masuk-t.output-t.ng;return {...t,saldo}});
+function detail(p){let saldo=p.stok_awal;const rows=of(p).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).map(t=>{saldo+=t.masuk-t.output-t.ng+(t.recovery||0);return {...t,saldo}});
   open=p;const dlg=$('dialog');dlg.innerHTML=`<button id="back">✕ Tutup</button><div style="margin-top:10px"><b>${esc(p.part_name)}</b><small>${esc(p.part_code)} · ${esc(p.model)} · Stok awal ${p.stok_awal}</small>
-    <table><tr><th>Tanggal</th><th>Masuk</th><th>Output</th><th>NG</th><th>Saldo</th><th></th></tr>${rows.reverse().map(t=>`<tr><td>${esc(t.tanggal.slice(8))}/${esc(t.tanggal.slice(5,7))}<br><small>${esc(t.pic)}</small></td><td>${t.masuk||''}</td><td>${t.output||''}</td><td class="minus">${t.ng||''}</td><td class="${t.saldo<0?'minus':''}">${t.saldo}</td><td><button data-id="${esc(t.id)}">✕</button></td></tr>`).join('')}</table></div>`;
+    <table><tr><th>Tanggal</th><th>Masuk</th><th>Output</th><th>NG</th><th>Rec</th><th>Saldo</th><th></th></tr>${rows.reverse().map(t=>`<tr><td>${esc(t.tanggal.slice(8))}/${esc(t.tanggal.slice(5,7))}<br><small>${esc(t.pic)}</small></td><td>${t.masuk||''}</td><td>${t.output||''}</td><td class="minus">${t.ng||''}</td><td>${t.recovery||''}</td><td class="${t.saldo<0?'minus':''}">${t.saldo}</td><td><button data-id="${esc(t.id)}">✕</button></td></tr>`).join('')}</table></div>`;
   $('#back').onclick=()=>dlg.close();popup();
   document.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus transaksi ini?'))return;b.disabled=true;
-    try{await call('hapus',{id:b.dataset.id});detail(p);drawStok()}catch(e){b.disabled=false}})}
+    try{await call('hapus',{id:b.dataset.id});detail(p);redraw()}catch(e){b.disabled=false;alert(e.message)}})}
 
 function input(keluar){if(!models().includes(model))model=models()[0]||'';let rid=Date.now().toString(36)+Math.random().toString(36).slice(2);
   const list=D.parts.filter(p=>p.model===model), box=(k,l)=>`<input data-k="${k}" type="number" min="0" inputmode="numeric" placeholder="${l}">`;
@@ -122,9 +125,45 @@ function input(keluar){if(!models().includes(model))model=models()[0]||'';let ri
     store('pic',pic);e.target.disabled=true;
     try{await call('simpan',{rid,tanggal:$('#tgl').value,pic,rows});input(keluar);toast(rows.length+' part tersimpan')}catch(x){e.target.disabled=false}}}
 
-const PAGE={Stok:stok,'Barang Masuk':()=>input(false),'Barang Keluar':()=>input(true)};
+// ---- periode, kedatangan, NG ----
+let blnIn=today().slice(0,7),blnNg='',fNg='Belum';
+const tgl=t=>t.split('-').reverse().join('/');
+const partOf=t=>D.parts.find(p=>p.model===t.model&&p.part_code===t.part_code)||{part_name:t.part_code};
+const periode=v=>`<div class="bar per"><button data-g="-1">◀</button><input type="month" id="bln" value="${v}"><button data-g="1">▶</button><button data-g="0">Semua</button></div>`;
+function pasangPeriode(v,set){$('#bln').onchange=e=>set(e.target.value);document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
+  const g=+b.dataset.g;let n='';if(g){const [y,m]=(v||today().slice(0,7)).split('-').map(Number);n=new Date(Date.UTC(y,m-1+g,1)).toISOString().slice(0,7)}set(n)})}
+function unduh(nama,rows){if(!rows.length)return toast('Tidak ada data',true);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),nama);XLSX.writeFile(wb,`${nama}-${today()}.xlsx`)}
+
+function kedatangan(){$('main').innerHTML=periode(blnIn)+'<div id="inl"></div>';pasangPeriode(blnIn,v=>{blnIn=v;kedatangan()});drawIn()}
+function drawIn(){if(!$('#inl'))return;
+  const l=D.trx.filter(t=>t.masuk>0&&t.tanggal.startsWith(blnIn)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  $('#inl').innerHTML=`<div class="card"><small>Total kedatangan</small><b style="font-size:24px">${l.reduce((a,t)=>a+t.masuk,0)}</b></div>`+
+    ([...new Set(l.map(t=>t.tanggal))].map(d=>`<h4>${tgl(d)}</h4><div class="card">${l.filter(t=>t.tanggal===d).map(t=>`<div class="line"><span><b>${esc(partOf(t).part_name)}</b><small>${esc(t.part_code)} · ${esc(t.model)} · ${esc(t.pic)}</small></span><b>+${t.masuk}</b></div>`).join('')}</div>`).join('')||'<div class="card">Belum ada kedatangan.</div>')+'<button id="xin" style="width:100%">📊 Export Excel</button>';
+  $('#xin').onclick=()=>unduh('kedatangan',l.map(t=>({tanggal:t.tanggal,model:t.model,part_code:t.part_code,part_name:partOf(t).part_name,qty:t.masuk,pic:t.pic})))}
+
+const dataNG=()=>D.trx.filter(t=>t.ng>0).map(t=>{const rec=D.trx.filter(r=>r.ref===t.id),ok=rec.reduce((a,r)=>a+r.recovery,0);return {...t,rec,ok,sisa:t.ng-ok}}).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+function halNG(){$('main').innerHTML=periode(blnNg)+'<div class="tiles" id="ngt"></div><div id="ngl"></div>';pasangPeriode(blnNg,v=>{blnNg=v;halNG()});drawNG()}
+function drawNG(){if(!$('#ngl'))return;
+  const all=dataNG().filter(t=>t.tanggal.startsWith(blnNg)),F={Total:t=>true,Belum:t=>t.sisa>0,Selesai:t=>t.sisa<=0},l=all.filter(F[fNg]);
+  $('#ngt').innerHTML=Object.keys(F).map(k=>`<button class="${k===fNg?'on':''}" data-n="${k}"><b>${all.filter(F[k]).reduce((a,t)=>a+(k==='Belum'?t.sisa:k==='Total'?t.ng:t.ok),0)}</b>${k==='Total'?'Total NG':k==='Belum'?'Belum recovery':'NG selesai'}</button>`).join('');
+  $('#ngl').innerHTML=(l.map(t=>`<div class="card ng ${t.sisa>0?'':'done'}"><b>${esc(partOf(t).part_name)}</b><small>${esc(t.part_code)} · ${esc(t.model)}</small>
+    <div class="line"><span>Judgement NG ${tgl(t.tanggal)} · ${esc(t.pic)}</span><b class="minus">${t.ng}</b></div>
+    ${t.rec.map(r=>`<div class="line"><span>Recovery ${tgl(r.tanggal)} · ${esc(r.pic)}</span><b>+${r.recovery}</b></div>`).join('')}
+    <div class="line"><span>Sisa NG</span><b class="${t.sisa>0?'minus':''}">${t.sisa}</b></div>
+    ${t.sisa>0?`<button class="red" style="width:100%;margin-top:8px" data-r="${esc(t.id)}">Recovery</button>`:''}</div>`).join('')||'<div class="card">Tidak ada data NG.</div>')+'<button id="xng" style="width:100%">📊 Export Excel</button>';
+  document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{fNg=b.dataset.n;drawNG()});
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>formRecovery(dataNG().find(t=>t.id===b.dataset.r)));
+  $('#xng').onclick=()=>unduh('ng-recovery',l.map(t=>({tanggal_judgement:t.tanggal,model:t.model,part_code:t.part_code,part_name:partOf(t).part_name,qty_ng:t.ng,qty_recovery:t.ok,sisa_ng:t.sisa,riwayat_recovery:t.rec.map(r=>`${r.tanggal}: ${r.recovery} (${r.pic})`).join('; ')})))}
+function formRecovery(t){open=null;openModel='';const dlg=popup(),rid=Date.now().toString(36)+Math.random().toString(36).slice(2);
+  dlg.innerHTML=`<b>Recovery ${esc(partOf(t).part_name)}</b><p>NG ${tgl(t.tanggal)} · sisa ${t.sisa}</p><label>Tanggal recovery<input id="rt" type="date" value="${today()}" min="${t.tanggal}"></label><label>Qty recovery<input id="rq" type="number" inputmode="numeric" min="1" max="${t.sisa}" value="${t.sisa}"></label><label>Nama PIC<input id="rp" value="${esc(store('pic'))}"></label><button id="rb">Batal</button> <button class="red" id="rs">Simpan</button>`;
+  $('#rb').onclick=()=>dlg.close();
+  $('#rs').onclick=async e=>{const pic=$('#rp').value.trim();if(!pic)return toast('Isi nama PIC',true);store('pic',pic);e.target.disabled=true;
+    try{await call('recovery',{rid,ref:t.id,tanggal:$('#rt').value,qty:+$('#rq').value,pic});dlg.close();drawNG();toast('Recovery tersimpan')}catch(x){e.target.disabled=false;alert(x.message)}}}
+function redraw(){drawStok();drawIn();drawNG()}
+
+const PAGE={Stok:stok,'Barang Masuk':()=>input(false),'Barang Keluar':()=>input(true),Kedatangan:kedatangan,NG:halNG};
 function go(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.p===t?'red':'');PAGE[t]();scrollTo(0,0)}
-Object.keys(PAGE).forEach(n=>{const b=document.createElement('button');b.dataset.p=n;b.innerHTML=`<span>${{Stok:'📊','Barang Masuk':'📥','Barang Keluar':'📤'}[n]}</span>${n}`;b.onclick=()=>go(n);$('nav').append(b)});
+Object.keys(PAGE).forEach(n=>{const b=document.createElement('button');b.dataset.p=n;b.innerHTML=`<span>${{Stok:'📊','Barang Masuk':'📥','Barang Keluar':'📤',Kedatangan:'🚚',NG:'🛠️'}[n]}</span>${n}`;b.onclick=()=>go(n);$('nav').append(b)});
 if(API)call('get').then(()=>go(tab)).catch(()=>{});
 else{$('main').innerHTML='<div class="card"><b>Hubungkan ke database</b><input id="u" placeholder="Paste Web app URL (/exec)"><button class="red" id="hub">Hubungkan</button></div>';
   $('#hub').onclick=()=>{const id=getId($('#u').value);if(!id)return toast('URL tidak valid',true);location.hash='api='+id;location.reload()}}
