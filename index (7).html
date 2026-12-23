@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Front Loading Part Stock Card</title><meta name="theme-color" content="#E60012">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded">
+<style>
+:root{--r:#E60012;--ink:#202124;--mut:#6b7075;--line:#e4e6e9;--bg:#F4F5F7}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--ink);color:#fff;padding:14px 20px;border-bottom:3px solid var(--r);margin-left:220px}h1{font-size:17px;margin:0}h3{margin:0 0 12px;font-size:15px}
+.ms{font-family:'Material Symbols Rounded';font-size:22px;line-height:1;width:22px;overflow:hidden;white-space:nowrap}
+nav{position:fixed;inset:0 auto 0 0;width:220px;background:#fff;border-right:1px solid var(--line);padding:14px 10px;overflow:auto;z-index:5}
+nav button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:11px 12px;border-radius:10px;color:var(--mut);font-weight:500}
+nav button.on{background:#fdecee;color:var(--r);font-weight:700}nav .more{display:none}
+main{margin-left:220px;padding:20px;max-width:1350px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+input,select{width:100%;padding:10px 12px;margin-top:4px;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink);background:#fff;min-height:42px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--r);outline-offset:1px}input[type=checkbox]{width:auto;min-height:0}
+.item{margin-bottom:10px}button{font:inherit;cursor:pointer}
+.btn{background:var(--r);color:#fff;border:0;border-radius:10px;padding:11px 20px;margin:12px 8px 0 0;font-weight:600}
+.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}td .alt{border-radius:8px;padding:4px 10px}button:disabled{opacity:.5}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--mut);text-align:left}.tile b{display:block;font-size:24px;color:var(--ink)}
+.tile.red b{color:var(--r)}
+#tbl>.btn{margin:0 8px 10px 0;padding:8px 14px}
+.wrap{overflow:auto;max-height:68vh;background:#fff;border:1px solid var(--line);border-radius:14px}table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;white-space:nowrap}
+th{background:#fafbfb;color:var(--mut);font-size:12px;position:sticky;top:0;cursor:pointer}td.n{text-align:right;font-variant-numeric:tabular-nums}.bad{color:var(--r);font-weight:700}
+.tag{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;background:#e5f4ea;color:#17713a}
+.tag.MINUS{background:var(--r);color:#fff}.tag.NOL{background:#e9ebed;color:#3C4043}.tag.BUFFER{background:#fff1cc;color:#7a5600}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(460px,92vw);padding:13px 16px;border-radius:12px;color:#fff;display:none;white-space:pre-line;z-index:20}
+dialog{border:0;border-radius:16px;width:min(440px,94vw);padding:20px}dialog::backdrop{background:#0006}
+@media(max-width:760px){
+header,main{margin-left:0}main{padding:12px 12px 90px}
+nav{inset:auto 0 0 0;width:auto;border:0;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{flex-direction:column;gap:2px;font-size:10px;padding:6px 0}nav button:nth-child(n+6){display:none}nav .more{display:flex}nav.open button:nth-child(n+6){display:flex}
+.wrap{border:0;background:none;max-height:none}table,tbody,tr,td{display:block}tr:first-child{display:none}
+tr{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 0}
+td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 14px;white-space:normal;text-align:right}td::before{content:attr(data-l);color:var(--mut)}td:last-child{justify-content:flex-end}
+}
+@media print{header,main{margin:0}nav,.box,.btn,#msg,td .alt{display:none}.wrap{max-height:none;overflow:visible;border:0}}
+</style></head><body>
+<header><h1>Front Loading Part Stock Card</h1></header>
+<nav></nav><main></main><div id="msg"></div><dialog></dialog><datalist id="parts"></datalist>
+<script>
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10), rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let M,D,page='Dashboard',last={rows:[],cols:[]};
+
+function toast(t,bad){const m=$('#msg');m.textContent=t;m.style.background=bad?'#E60012':'#24272b';m.style.display='block';clearTimeout(m.t);if(t!=='Memproses...')m.t=setTimeout(()=>m.style.display='none',bad?8000:4000)}
+// ID web app diambil dari link (#api=...) atau yang tersimpan di browser, tidak ditulis di repo
+const getId=t=>(String(t).match(/AKfyc[\w-]+/)||[])[0];
+let API=getId(location.hash);try{API?localStorage.setItem('flsc',API):API=getId(localStorage.getItem('flsc'))}catch(e){}
+async function call(action,data){toast('Memproses...');let r;
+  try{r=await (await fetch(`https://script.google.com/macros/s/${API}/exec`,{method:'POST',body:JSON.stringify({action,data})})).json()}
+  catch(e){r={ok:false,error:'Gagal terhubung ke server. Cek internet dan akses deployment.'}}
+  if(!r.ok){toast(r.error,true);throw new Error(r.error)}$('#msg').style.display='none';return r.data}
+const load=async()=>{[M,D]=await Promise.all([call('getMasters'),call('getDashboard')]);
+  $('#parts').innerHTML=M.MASTER_PART.filter(p=>p.status==='ACTIVE').map(p=>`<option value="${esc(p.part_code)}">${esc(p.description)}</option>`).join('')};
+
+// ---- form: [nama, label, tipe, pilihan] ----
+const pics=()=>M.PIC_LIST.filter(p=>p.status==='ACTIVE').map(p=>p.pic_name);
+const models=()=>M.MASTER_MODEL.filter(m=>m.status==='ACTIVE').map(m=>m.model_code);
+function field([n,l,t='text',o],v){
+  if(v===undefined)v=t==='date'&&!['from','to'].includes(n)?today():'';
+  if(t==='pic'){t='select';o=['',...pics()]}
+  if(t==='select')return `<label>${l}<select name="${n}">${o.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+  if(t==='check')return `<label><input type="checkbox" name="${n}"> ${l}</label>`;
+  return `<label>${l}<input name="${n}" type="${t==='part'?'text':t}" ${t==='part'?'list="parts"':''} ${t==='number'?'step="any" inputmode="decimal"':''} ${t==='ro'?'readonly':''} value="${esc(v)}"></label>`}
+const fields=(f,v={})=>`<div class="grid">${f.map(x=>field(x,v[x[0]])).join('')}</div>`;
+const vals=el=>Object.fromEntries([...el.querySelectorAll('[name]')].map(i=>[i.name,i.type==='checkbox'?i.checked:i.value.trim()]));
+function ask(title,f,v){const d=$('dialog');d.innerHTML=`<h3>${title}</h3>${fields(f,v)}<button class="btn" value="ok">Simpan</button><button class="btn alt">Batal</button>`;
+  d.showModal();return new Promise(res=>{d.oncancel=()=>res(null);d.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=b.value==='ok'?vals(d):null;d.close();res(r)})})}
+function form(title,f,onSave,extra=''){const el=document.createElement('div');el.className='box';let id=rid();
+  el.innerHTML=`<h3>${title}</h3>${fields(f)}${extra}<button class="btn">Simpan</button>`;$('main').append(el);
+  el.lastElementChild.onclick=async e=>{const b=e.target;b.disabled=true;
+    try{const r=await onSave(vals(el),el,id);if(r){id=rid();await load();await go(page);
+      toast(['Tersimpan',...(r.warnings||[])].join('\n'),(r.warnings||[]).length)}}catch(x){toast(x.message,true)}b.disabled=false}}
+
+// ---- tabel, sort, export ----
+function show(rows,cols,acts=[]){last={rows,cols};let box=$('#tbl');if(!box){box=document.createElement('div');box.id='tbl';$('main').append(box)}
+  let dir=1;const draw=()=>{box.innerHTML=`<button class="btn alt">Export Excel</button><button class="btn alt">Print</button><div class="wrap"><table><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>${
+    rows.map((r,i)=>`<tr>${cols.map(([k])=>`<td data-l="${esc(cols.find(c=>c[0]===k)[1])}" class="${typeof r[k]==='number'?'n':''} ${r[k]<0?'bad':''}">${k==='status'&&/^(OK|MINUS|NOL|BUFFER)/.test(r[k])?`<span class="tag ${r[k].split(' ')[0]}">${esc(r[k])}</span>`:esc(r[k])}</td>`).join('')}<td>${
+    acts.map((a,j)=>!a[2]||a[2](r)?`<button class="alt" data-i="${i}" data-a="${j}">${a[0]}</button>`:'').join(' ')}</td></tr>`).join('')||'<tr><td>Belum ada data</td></tr>'}</table></div>`;
+    const [x,p]=box.querySelectorAll('.btn');x.onclick=excel;p.onclick=()=>print();
+    box.querySelectorAll('th').forEach((th,i)=>th.onclick=()=>{if(!cols[i])return;const k=cols[i][0];dir=-dir;rows.sort((a,b)=>dir*String(a[k]??'').localeCompare(String(b[k]??''),'id',{numeric:true}));draw()});
+    box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>acts[b.dataset.a][1](rows[b.dataset.i]).catch(e=>toast(e.message,true)))};draw()}
+function excel(){const ws=XLSX.utils.json_to_sheet(last.rows.map(r=>Object.fromEntries(last.cols.map(([k,l])=>[l,r[k]??'']))));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.writeFile(wb,`${page}-${today()}.xlsx`)}
+const C=s=>s.split(',').map(x=>x.split(':'));
+const PART=C('part_code:Part Code,description:Description,uom:UOM,stock:Actual Stock,buffer:Buffer,status:Status');
+
+// ---- edit & hapus ----
+async function done(r){await load();await go(page);toast(['Tersimpan',...(r.warnings||[])].join('\n'))}
+async function del(type,id){const v=await ask('Hapus '+id+'?',[['pic','PIC','pic']]);if(v)await done(await call('deleteTrx',{type,id,pic:v.pic}))}
+async function edit(type,r){const id=r.trx_id||r.id;
+  const v=await ask('Edit '+id,[['date','Tanggal','date'],['qty','Quantity','number'],['remarks','Remarks (kosong = tetap)'],['pic','PIC','pic']],{date:r.date,qty:r.qty??(r.in||r.out)});
+  if(!v)return;const {pic,...f}=v;if(!f.remarks)delete f.remarks;await done(await call('updateTrx',{type,id,pic,fields:f}))}
+async function history(type,cols,acts){show(await call('getReport',{type}).then(r=>r.reverse()),C(cols),acts)}
+function low(need){const w=Object.entries(need).filter(([c,q])=>q>(D.parts.find(p=>p.part_code==c)?.stock??0)).map(([c])=>c);
+  return !w.length||confirm('Stok tidak cukup: '+w.slice(0,10).join(', ')+(w.length>10?' dan lainnya':'')+'. Tetap simpan?')}
+function bom(model,date){const l={};M.MASTER_BOM.filter(b=>b.model_code===model&&b.effective_date<=date).sort((a,b)=>a.effective_date.localeCompare(b.effective_date)).forEach(b=>l[b.part_code]=b);
+  return Object.values(l).filter(b=>b.status==='ACTIVE')}
+function multi(label){return `<div class="items"></div><button class="btn alt" type="button" onclick="addRow(this,'${label}')">+ Tambah part</button><br>`}
+function addRow(b,label){b.previousElementSibling.insertAdjacentHTML('beforeend',`<div class="grid item">${field(['code','Part Code','part'])}${field(['val',label,'number'])}<div class="info"></div></div>`)}
+const items=el=>[...el.querySelectorAll('.item')].map(vals).filter(i=>i.code);
+document.addEventListener('change',e=>{if(e.target.getAttribute('list')!=='parts')return;const p=D.parts.find(x=>x.part_code==e.target.value),g=e.target.closest('.grid');
+  let i=g.querySelector('.info');if(!i){i=document.createElement('div');i.className='info';g.append(i)}i.textContent=p?`${p.description} | stok ${p.stock} ${p.uom}`:'Part tidak ditemukan'});
+
+// ---- halaman ----
+const P={
+Dashboard(){const uom={};D.parts.forEach(p=>uom[p.uom]=(uom[p.uom]||0)+p.stock);
+  const s=[['Jenis part',D.totalPart],['Total stok',Object.entries(uom).map(([u,q])=>q+' '+u).join(', ')],['Transaksi IN',D.trxIn],['Transaksi OUT',D.trxOut],['Total buffer',D.parts.reduce((a,p)=>a+p.buffer,0)],['Stok minus',D.minus],['Stok nol',D.nol]];
+  $('main').innerHTML=`<div class="tiles">${s.map(([l,v])=>`<button class="tile ${l==='Stok minus'&&v?'red':''}" data-s="${{'Stok minus':'MINUS','Stok nol':'NOL'}[l]||''}">${l}<b>${esc(v)}</b></button>`).join('')}</div><div class="box grid" id="f">${field(['q','Cari code / description'])}${field(['cat','Kategori','select',['Semua',...new Set(D.parts.map(p=>p.category).filter(Boolean))]])}${field(['st','Status','select',['Semua','OK','MINUS','NOL','BUFFER > STOK']])}</div>`;
+  const run=()=>{const f=vals($('#f')),q=f.q.toLowerCase();show(D.parts.filter(p=>(p.part_code+' '+p.description).toLowerCase().includes(q)&&(f.cat==='Semua'||p.category===f.cat)&&(f.st==='Semua'||p.status===f.st)),PART)};$('#f').oninput=run;document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{if(t.dataset.s){$('[name=st]').value=t.dataset.s;run()}});run()},
+async 'Part In'(){form('Kedatangan part',[['date','Tanggal','date'],['source','Source','select',['Normal Supply','NG Replacement','Return','Others']],['pic','PIC','pic'],['remarks','Remarks']],
+    (v,el,id)=>call('saveIn',{...v,request_id:id,items:items(el).map(i=>({part_code:i.code,qty:i.val}))}),multi('Quantity'));$('.items+button').click();
+  await history('IN','date:Tanggal,trx_id:Transaction ID,part_code:Part,qty:Qty,source:Source,pic:PIC,remarks:Remarks',[['Edit',r=>edit('IN',r)],['Hapus',r=>del('IN',r.trx_id)]])},
+async 'Part Out'(){form('Pemakaian tambahan',[['date','Tanggal','date'],['part_code','Part Code','part'],['qty','Qty keluar / pengganti','number'],['type','Kategori','select',['NG Replacement','Additional Usage','Others']],['ng_qty','Qty part NG (untuk NG Replacement)','number'],['ng_reason','Alasan NG (opsional)'],['pic','PIC','pic'],['remarks','Remarks']],
+    (v,el,id)=>low({[v.part_code]:+v.qty})&&call('saveOut',{...v,request_id:id}));
+  const man=r=>r.type!=='Production Usage';
+  await history('OUT','date:Tanggal,trx_id:Transaction ID,part_code:Part,qty:Qty,type:Kategori,ng_qty:Qty NG,pic:PIC',[['Edit',r=>edit('OUT',r),man],['Hapus',r=>del('OUT',r.trx_id),man]])},
+async Production(){const F=[['date','Tanggal','date'],['model_code','Model','select',models()],['output_qty','Output','number'],['pic','PIC','pic'],['remarks','Remarks']];
+  form('Output produksi',F,(v,el,id)=>{const need={};bom(v.model_code,v.date).forEach(b=>need[b.part_code]=b.usage_per_unit*v.output_qty);return low(need)&&call('saveProduction',{...v,request_id:id})});
+  await history('PRODUCTION','date:Tanggal,model_code:Model,output_qty:Output,pic:PIC,remarks:Remarks',[['Edit',async r=>{
+    const v=await ask('Edit produksi',[...F,['rebom','Hitung ulang dengan BOM terbaru','check']],{...r,pic:''});
+    if(v&&(!v.rebom||confirm('Pemakaian akan dihitung ulang dengan BOM saat ini. Lanjut?')))await done(await call('saveProduction',{...v,prod_id:r.prod_id}))}],['Hapus',r=>del('PRODUCTION',r.prod_id)]])},
+'Stock Card'(){$('main').innerHTML=`<div class="box grid" id="f">${[['part_code','Part (kosong = semua)','part'],['from','Dari','date'],['to','Sampai','date'],['category','Jenis','select',['','Opening Stock','Normal Supply','NG Replacement (IN)','Return','Others (IN)','Production Usage','NG Replacement (OUT)','Additional Usage','Others (OUT)','Stock Adjustment']],['q','Search']].map(x=>field(x)).join('')}<div class="info"></div></div>`;
+  const run=async()=>{const v=vals($('#f')),q=v.q.toLowerCase(),hit=r=>Object.values(r).join(' ').toLowerCase().includes(q);
+    if(!v.part_code)return show(D.parts.filter(hit),PART);
+    const type=r=>r.type==='Opening Stock'?'OPENING':r.type==='Stock Adjustment'?'ADJ':/\(OUT\)|Additional/.test(r.type)?'OUT':'IN', ok=r=>r.type!=='Production Usage';
+    show((await call('getStockCard',v)).filter(hit),C('date:Date,id:Transaction ID,type:Jenis,description:Description,ref:Reference,in:IN,out:OUT,balance:Balance,pic:PIC'),
+      [['Edit',r=>edit(type(r),r),r=>ok(r)&&r.type!=='Stock Adjustment'],['Hapus',r=>del(type(r),r.id),ok]])};
+  $('#f').onchange=run;run()},
+Buffer(){form('Atur buffer',[['part_code','Part Code','part'],['buffer_qty','Jumlah buffer','number'],['pic','PIC','pic']],v=>call('saveBuffer',v));
+  show(D.parts.filter(p=>p.buffer>0),PART)},
+Opening(){form('Opening stock (sekali per part)',[['date','Tanggal','date'],['part_code','Part Code','part'],['qty','Opening quantity','number'],['pic','PIC','pic'],['remarks','Remarks']],(v,el,id)=>call('saveOpening',{...v,request_id:id}))},
+async Opname(){form('Stock opname',[['date','Tanggal','date'],['pic','PIC','pic']],async(v,el,id)=>{
+    const sys=await call('getReport',{type:'BALANCE',to:v.date}),list=items(el);if(!list.length||list.some(i=>i.val===''))throw new Error('Isi part dan stok fisik');
+    const text=list.map(i=>{const s=sys.find(p=>p.part_code==i.code)?.stock??0;return `${i.code}: sistem ${s}, fisik ${i.val}, selisih ${i.val-s}`}).join('\n');
+    return confirm(text+'\n\nSimpan adjustment?')&&call('saveOpname',{...v,request_id:id,items:list.map(i=>({part_code:i.code,physical_qty:i.val,reason:el.querySelector('[name=reason]').value}))})},
+    multi('Stok fisik')+field(['reason','Reason / Remarks']));$('.items+button').click();
+  await history('OPNAME','date:Tanggal,part_code:Part,system_qty:System,physical_qty:Physical,difference:Difference,pic:PIC,reason:Reason',[['Hapus',r=>del('ADJ',r.trx_id)]])},
+Master(){const S={MASTER_PART:C('part_code:Part Code,description:Description,uom:UOM,category:Category,status:Status'),MASTER_MODEL:C('model_code:Model Code,description:Description,status:Status'),
+    MASTER_BOM:C('model_code:Model,part_code:Part Code,usage_per_unit:Usage,effective_date:Effective Date,status:Status'),PIC_LIST:C('pic_name:PIC,status:Status')};
+  $('main').innerHTML=`<div class="box">${field(['s','Data','select',Object.keys(S)])}<button class="btn" id="add">Tambah</button><button class="btn alt" id="cek">Cek Data</button>
+    <p>Import Excel. Nama kolom baris pertama: <span id="h"></span></p><input type="file" id="file" accept=".xlsx,.xls,.csv"></div>`;
+  const s=()=>$('[name=s]').value, key={part_code:1,model_code:1,effective_date:1,pic_name:1};
+  const F=old=>S[s()].map(([k,l])=>[k,l,old&&key[k]?'ro':k==='status'?'select':k==='effective_date'?'date':k==='usage_per_unit'?'number':'text',['ACTIVE','INACTIVE']]);
+  const save=async(rows,update,pic)=>{const q={sheet:s(),rows,update,pic},r=await call('saveMaster',q);if(r.errors.length)return toast(r.errors.slice(0,8).join('\n'),true);
+    if(!confirm(`Simpan ${rows.length} baris?\n`+rows.slice(0,5).map(x=>Object.values(x).join(' | ')).join('\n')))return;await done(await call('saveMaster',{...q,commit:true}));};
+  const open=async old=>{const v=await ask(old?'Edit':'Tambah',[...F(old),['pic','PIC yang mengubah','pic']],old?{...old,pic:''}:undefined);if(v){const {pic,...row}=v;await save([row],!!old,pic)}};
+  const run=()=>{$('#h').textContent=S[s()].map(c=>c[0]).join(', ');show(M[s()],S[s()],[['Edit',open]])};
+  $('[name=s]').onchange=run;$('#add').onclick=()=>open().catch(e=>toast(e.message,true));
+  $('#cek').onclick=async()=>{const r=await call('cekData',{});if(!r.issues.length)return toast('Data sinkron');
+    const v=await ask(esc(r.issues.slice(0,8).join(' ; '))+'. Perbaiki yang bisa otomatis?',[['pic','PIC','pic']]);if(v){await call('cekData',{fix:true,pic:v.pic});await load();toast('Selesai. Jalankan Cek Data sekali lagi.')}};
+  $('#file').onchange=async e=>{const wb=XLSX.read(await e.target.files[0].arrayBuffer(),{cellDates:true});e.target.value='';
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>{
+      if(v instanceof Date){const d=new Date(+v+12*36e5);v=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')}return [k.trim(),String(v).trim()]})));
+    save(rows,false,'IMPORT').catch(x=>toast(x.message,true))};run()},
+Report(){const T={'Daily Stock Movement':['MOVEMENT','DAILY'],'Monthly Stock Movement':['MOVEMENT','MONTHLY'],'Part IN':['IN'],'Part OUT':['OUT'],'Production Usage':['OUT'],'NG Replacement':['NG'],'Stock Balance':['BALANCE'],'Buffer Stock':['BUFFER'],'Stock Opname':['OPNAME']};
+  $('main').innerHTML=`<div class="box grid" id="f">${field(['t','Laporan','select',Object.keys(T)])}${field(['from','Dari','date'])}${field(['to','Sampai (saldo per tanggal)','date'])}</div>`;
+  const run=async()=>{const v=vals($('#f'));let r=await call('getReport',{type:T[v.t][0],period:T[v.t][1],from:v.from,to:v.to});
+    if(v.t==='Production Usage')r=r.filter(x=>x.type==='Production Usage');
+    const hide=['status','request_id','created_at','updated_at','updated_by','_row','batch_id','usage_snapshot','bom_id'].filter(k=>!(k==='status'&&/BALANCE|BUFFER/.test(T[v.t][0])));
+    show(r,Object.keys(r[0]||{}).filter(k=>!hide.includes(k)).map(k=>[k,k]))};
+  $('#f').onchange=run;run()}
+};
+async function go(p){page=p;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$('main').innerHTML='';
+  try{await P[p]()}catch(e){toast(e.message,true)}}
+const ICON=['dashboard','input','output','precision_manufacturing','receipt_long','shield','flag','fact_check','database','bar_chart'];
+Object.keys(P).forEach((n,i)=>{const b=document.createElement('button');b.dataset.p=n;b.innerHTML=`<span class="ms">${ICON[i]}</span>${n}`;b.onclick=()=>{$('nav').classList.remove('open');go(n)};$('nav').append(b);
+  if(i===3){const m=document.createElement('button');m.className='more';m.innerHTML='<span class="ms">menu</span>Menu';m.onclick=()=>$('nav').classList.toggle('open');$('nav').append(m)}});
+function start(){if(API)return load().then(()=>go(page)).catch(()=>{});
+  $('main').innerHTML=`<div class="box"><h3>Hubungkan ke database</h3>${field(['u','Paste Web app URL (/exec)'])}<button class="btn" id="go">Hubungkan</button></div>`;
+  $('#go').onclick=()=>{const id=getId($('[name=u]').value);if(!id)return toast('URL tidak valid',true);location.hash='api='+id;location.reload()}}
+start();
+</script></body></html>
